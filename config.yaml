@@ -1,0 +1,142 @@
+# =============================================================================
+# Reddit AI Vision Moderator - Configuration
+# =============================================================================
+# Copy this file to config.local.yaml for your environment.
+# Secrets should be in .env (never commit .env to version control).
+
+reddit:
+  # Target subreddit to moderate (without r/ prefix)
+  subreddit: "your_subreddit_here"
+  # How many recent posts to check on startup
+  initial_fetch_limit: 25
+  # Polling interval in seconds when streaming
+  poll_interval: 10
+  # User agent string for Reddit API
+  user_agent: "RedditAIModerator/1.0 by /u/your_bot_account"
+
+filtering:
+  # Users whose posts are never scanned (moderators, trusted contributors)
+  whitelisted_users:
+    - "AutoModerator"
+    # - "trusted_user_1"
+    # - "trusted_user_2"
+
+  # Domains to skip entirely (won't send to AI)
+  blocked_domains:
+    - "self"
+
+  # Only process media from these domains (empty = allow all)
+  # If populated, only URLs matching these domains are sent to AI.
+  allowed_media_domains: []
+
+  # Domain patterns known to host images/videos
+  known_media_domains:
+    - "i.redd.it"
+    - "v.redd.it"
+    - "preview.redd.it"
+    - "i.imgur.com"
+    - "imgur.com"
+    - "gfycat.com"
+    - "redgifs.com"
+    - "streamable.com"
+    - "flickr.com"
+
+ai:
+  provider: "openai"
+
+  # Maximum retries for transient AI API failures
+  max_retries: 3
+  retry_delay_seconds: 2
+
+  openai:
+    model: "gpt-4o"
+    # Max tokens for the moderation response
+    max_tokens: 300
+
+decision:
+  # Thresholds map safety categories to actions.
+  # Each category can define thresholds for "remove" and "queue".
+  # Likelihood levels: VERY_UNLIKELY=1, UNLIKELY=2, POSSIBLE=3, LIKELY=4, VERY_LIKELY=5
+  # Posts meeting or exceeding "remove_threshold" are auto-removed.
+  # Posts meeting or exceeding "queue_threshold" (but below remove) go to mod queue.
+  # Everything else is allowed.
+  thresholds:
+    adult:
+      remove_threshold: 5   # VERY_LIKELY
+      queue_threshold: 4    # LIKELY
+    sexual:
+      remove_threshold: 5
+      queue_threshold: 4
+    suggestive:
+      remove_threshold: 5
+      queue_threshold: 3    # POSSIBLE
+    violence:
+      remove_threshold: 5
+      queue_threshold: 4
+    gore:
+      remove_threshold: 4
+      queue_threshold: 3
+    drugs:
+      remove_threshold: 5
+      queue_threshold: 4
+    hate:
+      remove_threshold: 4
+      queue_threshold: 3
+    self_harm:
+      remove_threshold: 4
+      queue_threshold: 3
+
+enforcement:
+  # What to do when a post is removed
+  remove_post: true
+  lock_post: false
+  leave_removal_comment: true
+  send_modmail: false
+  send_user_message: false
+
+  removal_comment_template: |
+    Your submission has been automatically removed because it appears to
+    violate community guidelines regarding visual content.
+
+    **Flagged categories:** {categories}
+
+    If you believe this was an error, please [message the moderators]({modmail_link}).
+
+  modmail_subject: "Auto-Moderation Action: {post_id}"
+  modmail_body: |
+    **Automated removal report**
+
+    - Post: {permalink}
+    - Author: u/{author}
+    - Flagged: {categories}
+    - AI Scores: {scores}
+    - Action: {action}
+
+  user_message_subject: "Your post in r/{subreddit} was removed"
+  user_message_body: |
+    Hi u/{author},
+
+    Your recent post was automatically removed from r/{subreddit} because
+    it was flagged by our content moderation system.
+
+    Flagged categories: {categories}
+
+    If you believe this is a mistake, please contact the moderators.
+
+logging:
+  # Log level: DEBUG, INFO, WARNING, ERROR
+  level: "INFO"
+  # Path to the SQLite audit database
+  audit_db_path: "data/audit.db"
+  # Also log to file (in addition to stdout)
+  log_file: "data/moderator.log"
+
+persistence:
+  # File to store the last-seen submission ID (survives restarts)
+  state_file: "data/last_seen.json"
+
+rate_limiting:
+  # Max AI API calls per minute
+  ai_calls_per_minute: 30
+  # Max Reddit API calls per minute (Reddit limit is 60/min for OAuth)
+  reddit_calls_per_minute: 55

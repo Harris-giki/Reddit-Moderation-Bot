@@ -1,0 +1,19 @@
+services:
+  moderator:
+    build: .
+    container_name: reddit-ai-moderator
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./config.yaml:/app/config.yaml:ro
+      # Uncomment if using config.local.yaml overrides:
+      # - ./config.local.yaml:/app/config.local.yaml:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

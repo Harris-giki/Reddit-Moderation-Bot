@@ -1,0 +1,14 @@
+[project]
+name = "reddit-ai-moderator"
+version = "1.0.0"
+description = "Production-ready Reddit moderation bot using AI Vision services"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
